@@ -1,0 +1,325 @@
+!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Roboto Arcade - Robot Runner</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+
+  margin: 0;
+
+  background: #080b18;
+
+  color: white;
+
+  font-family: Arial, sans-serif;
+
+  text-align: center;
+
+}
+
+h1 {
+
+  color: #00eaff;
+
+  text-shadow: 0 0 15px #00eaff;
+
+}
+
+canvas {
+
+  display: block;
+
+  margin: 15px auto;
+
+  width: 95%;
+
+  max-width: 600px;
+
+  background: linear-gradient(#101b38, #080b18);
+
+  border: 2px solid #00eaff;
+
+  border-radius: 12px;
+
+}
+
+button {
+
+  background: #00d9ff;
+
+  color: #06101d;
+
+  border: 0;
+
+  border-radius: 10px;
+
+  padding: 14px 25px;
+
+  margin: 8px;
+
+  font-size: 17px;
+
+  font-weight: bold;
+
+}
+
+#score { font-size: 20px; }
+
+</style>
+
+</head>
+
+<body>
+
+<h1>ROBOTO ARCADE</h1>
+
+<h2>ROBOT RUNNER</h2>
+
+<p id="score">Score: 0</p>
+
+<canvas id="game" width="600" height="350"></canvas>
+
+<button onclick="jump()">JUMP</button>
+
+<button onclick="startGame()">RESTART</button>
+
+<p>Tap JUMP to avoid the obstacles.</p>
+
+<script>
+
+const canvas = document.getElementById("game");
+
+const ctx = canvas.getContext("2d");
+
+let robot, obstacles, score, speed, playing, frame;
+
+function startGame() {
+
+  robot = {
+
+    x: 65,
+
+    y: 260,
+
+    width: 35,
+
+    height: 55,
+
+    velocity: 0,
+
+    grounded: true
+
+  };
+
+  obstacles = [];
+
+  score = 0;
+
+  speed = 5;
+
+  playing = true;
+
+  frame = 0;
+
+  gameLoop();
+
+}
+
+function jump() {
+
+  if (playing && robot.grounded) {
+
+    robot.velocity = -13;
+
+    robot.grounded = false;
+
+  }
+
+}
+
+document.addEventListener("keydown", event => {
+
+  if (event.code === "Space" || event.code === "ArrowUp") {
+
+    event.preventDefault();
+
+    jump();
+
+  }
+
+});
+
+canvas.addEventListener("touchstart", event => {
+
+  event.preventDefault();
+
+  jump();
+
+}, { passive: false });
+
+function gameLoop() {
+
+  if (!playing) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+
+  ctx.fillStyle = "#101b38";
+
+  ctx.fillRect(0, 0, 600, 350);
+
+  // Stars
+
+  ctx.fillStyle = "#00eaff";
+
+  for (let i = 0; i < 35; i++) {
+
+    let x = (i * 97 - frame * 0.5) % 600;
+
+    if (x < 0) x += 600;
+
+    let y = (i * 53) % 220;
+
+    ctx.fillRect(x, y, 2, 2);
+
+  }
+
+  // Ground
+
+  ctx.fillStyle = "#00eaff";
+
+  ctx.fillRect(0, 315, 600, 3);
+
+  // Robot physics
+
+  robot.velocity += 0.7;
+
+  robot.y += robot.velocity;
+
+  if (robot.y >= 260) {
+
+    robot.y = 260;
+
+    robot.velocity = 0;
+
+    robot.grounded = true;
+
+  }
+
+  // Draw robot
+
+  ctx.fillStyle = "#00d9ff";
+
+  ctx.fillRect(robot.x, robot.y, robot.width, robot.height);
+
+  ctx.fillStyle = "#06101d";
+
+  ctx.fillRect(robot.x + 7, robot.y + 12, 7, 7);
+
+  ctx.fillRect(robot.x + 22, robot.y + 12, 7, 7);
+
+  ctx.fillStyle = "#ffffff";
+
+  ctx.fillRect(robot.x + 10, robot.y + 35, 16, 4);
+
+  // Create obstacles
+
+  frame++;
+
+  if (frame % 85 === 0) {
+
+    obstacles.push({
+
+      x: 600,
+
+      y: 280,
+
+      width: 25,
+
+      height: 35
+
+    });
+
+  }
+
+  // Move and draw obstacles
+
+  ctx.fillStyle = "#ff3864";
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+
+    let o = obstacles[i];
+
+    o.x -= speed;
+
+    ctx.fillRect(o.x, o.y, o.width, o.height);
+
+    // Collision detection
+
+    if (
+
+      robot.x < o.x + o.width &&
+
+      robot.x + robot.width > o.x &&
+
+      robot.y < o.y + o.height &&
+
+      robot.y + robot.height > o.y
+
+    ) {
+
+      playing = false;
+
+      ctx.fillStyle = "white";
+
+      ctx.font = "36px Arial";
+
+      ctx.fillText("GAME OVER", 190, 160);
+
+      ctx.font = "18px Arial";
+
+      ctx.fillText("Press RESTART to play again", 175, 195);
+
+      return;
+
+    }
+
+    if (o.x + o.width < 0) {
+
+      obstacles.splice(i, 1);
+
+    }
+
+  }
+
+  score++;
+
+  speed += 0.001;
+
+  document.getElementById("score").textContent =
+
+    "Score: " + score;
+
+  requestAnimationFrame(gameLoop);
+
+}
+
+startGame();
+
+</script>
+
+</body>
+
+</html>
